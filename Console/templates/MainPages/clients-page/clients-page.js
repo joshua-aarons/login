@@ -124,6 +124,10 @@ class ProfilePanel extends UserDataComponent {
             this._changeListener();
             this._changeListener = null;
         }
+        if (this._proxyIDListener) {
+            this._proxyIDListener();
+            this._proxyIDListener = null;
+        }
 
         // Clear main content and buttons
         this.main.innerHTML = "";
@@ -137,17 +141,33 @@ class ProfilePanel extends UserDataComponent {
             // Create static link button immediately in the header row for all profiles
             let staticLinkBtn = this.buttons.createChild("button", {class: "btn", innerHTML: "Static Link"});
             staticLinkBtn.createChild("i", {class: "fa-solid fa-clipboard", style: {"margin-left": "0.5em"}});
+            // Keep the button disabled until a valid proxyID exists (it is
+            // created asynchronously for new profiles and may be null).
+            const isValidProxyID = (id) => typeof id === "string" && id.trim() !== "";
+            const updateStaticLinkState = () => {
+                const enabled = isValidProxyID(frame.getValue("proxyID"));
+                staticLinkBtn.disabled = !enabled;
+                staticLinkBtn.title = enabled ? "" : "Static link is being created...";
+                staticLinkBtn.styles = enabled
+                    ? { opacity: "1", pointerEvents: "auto", cursor: "pointer" }
+                    : { opacity: "0.5", pointerEvents: "none", cursor: "default" };
+            };
+            updateStaticLinkState();
+            this._proxyIDListener = frame.addChangeListener((path) => {
+                if (path === "proxyID") updateStaticLinkState();
+            });
+
             staticLinkBtn.addEventListener("click", async () => {
                 const proxyID = frame.getValue("proxyID");
+                if (!isValidProxyID(proxyID)) return;
                 try {
                     const url = `${window.location.origin}/Session/?${proxyID}&proxy`;
                     staticLinkBtn.styles = { opacity: "0.5", pointerEvents: "none" };
                     await navigator.clipboard.writeText(url);
                     showNotification("Static link copied to clipboard.", 3000, "success");
-                    setTimeout(() => {
-                        staticLinkBtn.styles = { opacity: "1", pointerEvents: "auto" };
-                    }, 500);
+                    setTimeout(updateStaticLinkState, 500);
                 } catch (e) {
+                    updateStaticLinkState();
                     showNotification("Failed to copy static link.", 3000, "error");
                 }
             });
