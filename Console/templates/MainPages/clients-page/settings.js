@@ -91,7 +91,7 @@ addAuthChangeListener((user) => {
             rootFrame = new FirebaseFrame(path);
             rootFrame.profilesUID = uid;
 
-            createSettingsFrame(path + "/default", sessionSettings);
+            createSettingsFrame(path + "profiles/default", sessionSettings);
 
             rootFrame.onChildAdded("profiles", (_, key) => {
                 createSettingsFrame(path + "/profiles/" + key);
